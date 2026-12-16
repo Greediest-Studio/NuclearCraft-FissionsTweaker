@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.edwin.ncfissiontweaker.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "refmap": "mixins.ncfissiontweaker.refmap.json",
+  "mixins": ["CTRegistrationMixin", "FissionReactorMixin", "FissionReactorLogicMixin", "ZenTypeNativeMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
