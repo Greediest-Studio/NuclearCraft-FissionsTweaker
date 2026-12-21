@@ -4,6 +4,7 @@ import crafttweaker.annotations.ZenRegister;
 import crafttweaker.api.block.IBlock;
 import crafttweaker.api.minecraft.CraftTweakerMC;
 import nc.multiblock.fission.FissionCluster;
+import nc.multiblock.fission.FissionPlacement;
 import nc.multiblock.fission.FissionReactor;
 import nc.recipe.NCRecipes;
 import nc.recipe.RecipeHelper;
@@ -111,7 +112,7 @@ public class IFissionPattern {
     protected IFissionGroup groupFor(IFissionComponent component) {
         FissionCluster cluster = component.getCluster();
         return cluster == null || reactor.getClusterMap().get(cluster.getId()) != cluster
-                ? null : new IFissionGroup(reactor, cluster);
+                ? null : new IFissionGroup(reactor, cluster, simulate);
     }
 
     @ZenMethod
@@ -122,6 +123,12 @@ public class IFissionPattern {
     }
 
     @ZenGetter("isSink") public boolean isSink() { return this instanceof IFissionSink; }
+    @ZenGetter("coolerType")
+    public String getCoolerType() {
+        IFissionPart part = part();
+        return part instanceof TileSolidFissionSink ? ((TileSolidFissionSink) part).sinkType : null;
+    }
+
     @ZenGetter("isSource") public boolean isSource() { return this instanceof IFissionSource; }
     @ZenGetter("isCell") public boolean isCell() { return this instanceof IFissionCell; }
     @ZenGetter("isModerator") public boolean isModerator() { return this instanceof IFissionModerator; }
@@ -130,6 +137,20 @@ public class IFissionPattern {
     @ZenGetter("isConductor") public boolean isConductor() { return this instanceof IFissionConductor; }
     @ZenGetter("isIrradiator") public boolean isIrradiator() { return this instanceof IFissionIrradiator; }
     @ZenGetter("isCasing") public boolean isCasing() { return this instanceof IFissionCasing; }
+    @ZenGetter("isOrdinaryCasing")
+    public boolean isOrdinaryCasing() {
+        return part() instanceof TileFissionCasing;
+    }
+
+    @ZenGetter("isPassiveModerator")
+    public boolean isPassiveModerator() {
+        return isModerator() && reactor.passiveModeratorCache.contains(position.toLong());
+    }
+
+    @ZenGetter("isActiveModerator")
+    public boolean isActiveModerator() {
+        return FissionPlacement.isActiveModerator(reactor, position, simulate);
+    }
     @ZenGetter("isController") public boolean isController() { return this instanceof IFissionController; }
     @ZenGetter("isVent") public boolean isVent() { return this instanceof IFissionVent; }
     @ZenGetter("isPort") public boolean isPort() { return this instanceof IFissionPort; }
