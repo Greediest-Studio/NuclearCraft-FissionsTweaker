@@ -115,8 +115,8 @@ public final class ScriptedCoolerRegistration {
                 || TileSolidFissionSink.DYN_RULE_ID_MAP.containsKey(id)) {
             throw new IllegalArgumentException("Fission cooler ID is already in use: " + id);
         }
-        requireFreeRule(id + "_cooler");
-        requireFreeBlockName(new ResourceLocation(Global.MOD_ID, "solid_fission_cooler_" + id));
+        requireFreeRule(id + "_sink");
+        requireFreeBlockName(new ResourceLocation(Global.MOD_ID, "solid_fission_sink_" + id));
     }
 
     private static void requireFreeRule(String ruleId) {
@@ -163,11 +163,11 @@ public final class ScriptedCoolerRegistration {
 
         RegistrationInfo(Definition definition) {
             super(new Lazy<Block>(() -> NCBlocks.withName(Global.MOD_ID,
-                    "solid_fission_cooler_" + definition.id, new BlockSolidFissionSink() {
+                    "solid_fission_sink_" + definition.id, new BlockSolidFissionSink() {
                         @Override
                         public TileEntity createNewTileEntity(World world, int metadata) {
                             return new TileSolidFissionSink(definition.id, definition.cooling,
-                                    definition.id + "_cooler");
+                                    definition.id + "_sink");
                         }
                     })));
             this.definition = definition;
@@ -186,7 +186,7 @@ public final class ScriptedCoolerRegistration {
 
         @Override
         public void init() {
-            String ruleId = definition.id + "_cooler";
+            String ruleId = definition.id + "_sink";
             requireFreeRule(ruleId);
             TileSolidFissionSink.DYN_COOLING_RATE_MAP.put(definition.id, definition.cooling);
             TileSolidFissionSink.DYN_RULE_ID_MAP.put(definition.id, ruleId);
@@ -197,7 +197,7 @@ public final class ScriptedCoolerRegistration {
         @Override
         public void postInit() {
             validateReferences();
-            String ruleId = definition.id + "_cooler";
+            String ruleId = definition.id + "_sink";
             FissionPlacement.TOOLTIP_MAP.put(ruleId, definition.tooltip);
         }
     }
