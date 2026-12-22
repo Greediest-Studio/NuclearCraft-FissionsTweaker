@@ -13,7 +13,7 @@ import net.minecraft.world.World;
 
 import java.util.Collections;
 
-public final class ScriptedSinkRule extends PlacementRule<FissionReactor, IFissionPart> {
+public final class ScriptedSinkRule extends PlacementRule<FissionReactor, IFissionPart> implements ScriptedPlacementCheck {
     private final String id;
     private final NCOFissionChecker checker;
     private boolean loggedFailure;
@@ -38,6 +38,7 @@ public final class ScriptedSinkRule extends PlacementRule<FissionReactor, IFissi
         return part instanceof TileSolidFissionSink && check((TileSolidFissionSink) part, simulate, true);
     }
 
+    @Override
     public boolean check(TileSolidFissionSink sink, boolean simulate) {
         return check(sink, simulate, false);
     }

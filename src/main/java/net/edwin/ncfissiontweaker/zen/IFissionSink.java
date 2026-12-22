@@ -15,9 +15,9 @@ import javax.annotation.Nullable;
 
 @ZenRegister
 @ZenClass("mods.nuclearcraft.IFissionSink")
-public final class IFissionSink extends IFissionPattern {
-    private final TileSolidFissionSink checkedSink;
-    private final boolean duringPlacement;
+public class IFissionSink extends IFissionPattern {
+    protected final TileSolidFissionSink checkedSink;
+    protected final boolean duringPlacement;
     private boolean queriedGroup;
 
     public IFissionSink(TileSolidFissionSink sink, boolean simulate, boolean duringPlacement) {
@@ -41,7 +41,7 @@ public final class IFissionSink extends IFissionPattern {
             IFissionGroup group = super.groupFor(component);
             if (group != null) return group;
         }
-        return IFissionGroup.forCheckedSink(reactor, checkedSink);
+        return IFissionGroup.forCheckedSink(reactor, checkedSink, simulate);
     }
 
     public boolean queriedGroup() {

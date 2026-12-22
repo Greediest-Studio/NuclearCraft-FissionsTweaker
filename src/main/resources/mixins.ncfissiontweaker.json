@@ -4,6 +4,6 @@
   "package": "net.edwin.ncfissiontweaker.mixin",
   "compatibilityLevel": "JAVA_8",
   "refmap": "mixins.ncfissiontweaker.refmap.json",
-  "mixins": ["CTRegistrationMixin", "FissionReactorMixin", "FissionReactorLogicMixin", "ZenTypeNativeMixin"],
+  "mixins": ["CTRegistrationMixin", "FissionReactorMixin", "FissionReactorLogicMixin", "TileSolidFissionSinkMixin", "ZenTypeNativeMixin"],
   "injectors": { "defaultRequire": 1 }
 }

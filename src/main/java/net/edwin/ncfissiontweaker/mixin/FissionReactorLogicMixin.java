@@ -3,13 +3,20 @@ package net.edwin.ncfissiontweaker.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.objects.ObjectSet;
 import nc.multiblock.fission.FissionCluster;
 import nc.multiblock.fission.FissionReactor;
 import nc.multiblock.fission.FissionReactorLogic;
+import nc.recipe.BasicRecipe;
+import nc.recipe.NCRecipes;
+import nc.recipe.RecipeHelper;
+import nc.config.NCConfig;
 import nc.tile.fission.IFissionComponent;
+import nc.tile.fission.IFissionFuelComponent;
 import nc.tile.fission.TileSolidFissionSink;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.edwin.ncfissiontweaker.ScriptedPlacementCheck;
 import net.edwin.ncfissiontweaker.ScriptedSinkRule;
 import net.edwin.ncfissiontweaker.SinkGroupChecks;
 import org.objectweb.asm.Opcodes;
@@ -50,10 +57,59 @@ public abstract class FissionReactorLogicMixin implements SinkGroupChecks {
         ncfissiontweaker$failedSinks = null;
     }
 
+    /**
+     * Scripted neutron-producing coolers prime through every face. This runs before
+     * NuclearCraft's directional sources and uses the same primed-fuel set, so a
+     * fuel component is never primed twice in one refresh.
+     */
+    @Inject(method = "distributeFlux", at = @At("HEAD"))
+    private void ncfissiontweaker$distributeCoolerNeutrons(ObjectSet<IFissionFuelComponent> primedCache,
+            Long2ObjectMap<IFissionFuelComponent> primedFailCache, boolean simulate, CallbackInfo callback) {
+        FissionReactorLogic logic = (FissionReactorLogic) (Object) this;
+        for (TileSolidFissionSink sink : logic.getParts(TileSolidFissionSink.class)) {
+            if (!net.edwin.ncfissiontweaker.ScriptedCoolerRegistration.isNeutronSource(sink.sinkType)) {
+                continue;
+            }
+            for (EnumFacing side : EnumFacing.VALUES) {
+                ncfissiontweaker$primeAlongFace(logic, sink.getPos(), side, primedCache, primedFailCache, simulate);
+            }
+        }
+    }
+
+    @Unique
+    private static void ncfissiontweaker$primeAlongFace(FissionReactorLogic logic, BlockPos origin, EnumFacing side,
+            ObjectSet<IFissionFuelComponent> primedCache, Long2ObjectMap<IFissionFuelComponent> primedFailCache,
+            boolean simulate) {
+        FissionReactor reactor = logic.multiblock;
+        for (int distance = 1; distance <= NCConfig.fission_max_size; distance++) {
+            BlockPos position = origin.offset(side, distance);
+            if (!reactor.WORLD.isBlockLoaded(position) || !reactor.isInInterior(position)) return;
+            BasicRecipe reflector = RecipeHelper.blockRecipe(NCRecipes.fission_reflector, reactor.WORLD, position);
+            if (reflector != null && reflector.getFissionReflectorReflectivity() >= 1D) return;
+            IFissionComponent component = reactor.getPartMap(IFissionComponent.class).get(position.toLong());
+            if (component == null) continue;
+            if (component.isNullifyingSources(side, simulate)) return;
+            if (!(component instanceof IFissionFuelComponent)) continue;
+            IFissionFuelComponent fuel = (IFissionFuelComponent) component;
+            if (!fuel.isAcceptingFlux(side, simulate)) return;
+            if (primedFailCache.containsKey(position.toLong())) return;
+            fuel.setSourceEfficiency(1D, true);
+            fuel.tryPriming(reactor, true, simulate);
+            if (fuel.isPrimed(simulate)) primedCache.add(fuel);
+            return;
+        }
+    }
+
     @Inject(method = "refreshClusters", at = @At("HEAD"))
     private void ncfissiontweaker$beginSearch(boolean simulate, CallbackInfo callback) {
         ncfissiontweaker$searchingRoots = true;
         ncfissiontweaker$groupChecks = null;
+        FissionReactorLogic logic = (FissionReactorLogic) (Object) this;
+        for (TileSolidFissionSink sink : logic.getParts(TileSolidFissionSink.class)) {
+            if (net.edwin.ncfissiontweaker.ScriptedCoolerRegistration.isRegistered(sink.sinkType)) {
+                logic.iterateClusterSearch(sink, simulate);
+            }
+        }
     }
 
     @Override
@@ -164,8 +220,8 @@ public abstract class FissionReactorLogicMixin implements SinkGroupChecks {
 
         // Let NCO exclude failed components and rebuild the clusters before it totals their cooling.
         TileSolidFissionSink sink = (TileSolidFissionSink) component;
-        if (!(sink.placementRule instanceof ScriptedSinkRule)) return functional;
-        boolean accepted = functional && ((ScriptedSinkRule) sink.placementRule).check(sink, simulate);
+        if (!(sink.placementRule instanceof ScriptedPlacementCheck)) return functional;
+        boolean accepted = functional && ((ScriptedPlacementCheck) sink.placementRule).check(sink, simulate);
         if (!accepted && ncfissiontweaker$refreshing) {
             if (ncfissiontweaker$failedSinks == null) ncfissiontweaker$failedSinks = new LinkedHashMap<>();
             ncfissiontweaker$failedSinks.putIfAbsent(sink, false);
