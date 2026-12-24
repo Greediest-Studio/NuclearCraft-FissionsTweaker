@@ -17,7 +17,6 @@ import nc.tile.fission.TileSolidFissionSink;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.edwin.ncfissiontweaker.ScriptedPlacementCheck;
-import net.edwin.ncfissiontweaker.ScriptedSinkRule;
 import net.edwin.ncfissiontweaker.SinkGroupChecks;
 import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
@@ -104,12 +103,6 @@ public abstract class FissionReactorLogicMixin implements SinkGroupChecks {
     private void ncfissiontweaker$beginSearch(boolean simulate, CallbackInfo callback) {
         ncfissiontweaker$searchingRoots = true;
         ncfissiontweaker$groupChecks = null;
-        FissionReactorLogic logic = (FissionReactorLogic) (Object) this;
-        for (TileSolidFissionSink sink : logic.getParts(TileSolidFissionSink.class)) {
-            if (net.edwin.ncfissiontweaker.ScriptedCoolerRegistration.isRegistered(sink.sinkType)) {
-                logic.iterateClusterSearch(sink, simulate);
-            }
-        }
     }
 
     @Override
@@ -166,12 +159,12 @@ public abstract class FissionReactorLogicMixin implements SinkGroupChecks {
                         if (!recovering || excluded != sink || !Boolean.FALSE.equals(ncfissiontweaker$failedSinks.get(sink))) {
                             continue;
                         }
-                        if (!ncfissiontweaker$canReachCluster(logic.multiblock, sink.getTilePos())) {
-                            retry.add(sink);
-                            continue;
-                        }
-                        logic.componentFailCache.remove(pos);
                     }
+                    if (!ncfissiontweaker$canReachCluster(logic.multiblock, sink.getTilePos())) {
+                        retry.add(sink);
+                        continue;
+                    }
+                    if (excluded != null) logic.componentFailCache.remove(pos);
 
                     logic.iterateClusterSearch(sink, simulate);
                     if (sink.getCluster() == null) {

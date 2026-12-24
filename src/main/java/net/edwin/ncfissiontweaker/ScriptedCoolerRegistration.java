@@ -9,6 +9,7 @@ import nc.init.NCBlocks;
 import nc.integration.crafttweaker.CTRegistration;
 import nc.multiblock.fission.FissionPlacement;
 import nc.tile.fission.TileSolidFissionSink;
+import nc.util.InfoHelper;
 import nc.util.Lazy;
 import net.edwin.ncfissiontweaker.zen.NCOFissionCoolerChecker;
 import net.edwin.ncfissiontweaker.zen.NCOFissionCoolerRate;
@@ -178,10 +179,12 @@ public final class ScriptedCoolerRegistration {
         public void registerBlock() {
             String rate = definition.rate == null ? Integer.toString(definition.cooling)
                     : "50+(N1+N2)×5";
-            String info = TextFormatting.BLUE + "散热速率：" + rate + " H/t";
-            String constraint = TextFormatting.GRAY + definition.tooltip;
-            NCBlocks.registerBlock(block.get(), new NCItemBlock(block.get(), TextFormatting.BLUE,
-                    new String[]{info}, TextFormatting.GRAY, constraint));
+            String info = "散热速率：" + rate + " H/t";
+            boolean hasConstraint = definition.tooltip != null && !definition.tooltip.isEmpty();
+            String[] lines = hasConstraint ? new String[]{info, definition.tooltip} : new String[]{info};
+            NCBlocks.registerBlock(block.get(), new NCItemBlock(block.get(),
+                    new TextFormatting[]{TextFormatting.BLUE, TextFormatting.GRAY}, lines,
+                    TextFormatting.GRAY, InfoHelper.NULL_ARRAY));
         }
 
         @Override
@@ -197,8 +200,7 @@ public final class ScriptedCoolerRegistration {
         @Override
         public void postInit() {
             validateReferences();
-            String ruleId = definition.id + "_sink";
-            FissionPlacement.TOOLTIP_MAP.put(ruleId, definition.tooltip);
+            FissionPlacement.TOOLTIP_MAP.remove(definition.id + "_sink");
         }
     }
 }

@@ -36,7 +36,7 @@ final class ScriptedCoolerRule extends PlacementRule<FissionReactor, IFissionPar
 
     @Override
     public boolean satisfied(IFissionPart part, boolean simulate) {
-        return part instanceof TileSolidFissionSink && check((TileSolidFissionSink) part, simulate);
+        return part instanceof TileSolidFissionSink && check((TileSolidFissionSink) part, simulate, true);
     }
 
     @Override
